@@ -1,4 +1,5 @@
 import tempfile
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -7,7 +8,81 @@ from unittest.mock import patch
 import workflow
 
 
+class OfflineWorkflowStepsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        root = Path(cls.temp.name)
+        cls.sources = {
+            "guidelines.txt": "Applicants must describe their community program.",
+            "application.txt": "Our community program provides meals.",
+            "organization.txt": "We are a fictional community organization.",
+        }
+        for name, content in cls.sources.items():
+            (root / name).write_text(content, encoding="utf-8")
+        args = SimpleNamespace(guidelines=str(root / "guidelines.txt"),
+            application=str(root / "application.txt"), organization=str(root / "organization.txt"),
+            supporting=[], output=str(root / "output"), model=None, offline=True, yes=True)
+        with patch("workflow.find_codex", side_effect=AssertionError("Codex called")), \
+             patch("builtins.input", side_effect=AssertionError("Prompt called")):
+            workflow.run(args)
+        cls.report = json.loads((root / "output/review.json").read_text(encoding="utf-8"))
+        cls.revised = (root / "output/revised_application.txt").read_text(encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_checklist_marks_synthetic_requirements_and_unknowns(self):
+        criteria = self.report["criteria"]
+        self.assertEqual(len(criteria["criteria"]), 1)
+        self.assertIn("Synthetic", criteria["criteria"][0]["requirement"])
+        self.assertTrue(criteria["unknowns"])
+        self.assertIn("SYNTHETIC", self.report["notice"])
+
+    def test_evidence_map_links_checklist_to_exact_source(self):
+        references = self.report["criteria"]["criteria"][0]["references"]
+        self.assertTrue(references)
+        for ref in references:
+            self.assertEqual(ref["document"], "guidelines.txt")
+            self.assertEqual(ref["page"], 1)
+            self.assertIn(ref["quote"], self.sources[ref["document"]])
+
+    def test_initial_and_revised_assessments_cover_checklist_without_claiming_evidence(self):
+        requirements = {item["requirement"] for item in self.report["criteria"]["criteria"]}
+        for stage in ("initial_assessment", "revised_assessment"):
+            assessments = self.report[stage]["assessments"]
+            self.assertEqual({item["requirement"] for item in assessments}, requirements)
+            for item in assessments:
+                self.assertEqual(item["status"], "unclear")
+                self.assertEqual(item["references"], [])
+                self.assertTrue(item["question"])
+
+    def test_recommendations_do_not_invent_changes_or_approve(self):
+        self.assertEqual(self.report["recommendations"], [])
+        self.assertEqual(self.revised, self.sources["application.txt"])
+        self.assertFalse(self.report["approval"]["approved"])
+
+
+
 class NewWorkflowTests(unittest.TestCase):
+    def test_offline_yes_runs_without_codex_or_prompts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("guidelines", "application", "organization"):
+                (root / f"{name}.txt").write_text(f"Fictional {name} text.", encoding="utf-8")
+            args = SimpleNamespace(guidelines=str(root / "guidelines.txt"),
+                application=str(root / "application.txt"), organization=str(root / "organization.txt"),
+                supporting=[], output=str(root / "output"), model=None, offline=True, yes=True)
+            with patch("workflow.find_codex", side_effect=AssertionError("Codex called")), \
+                 patch("builtins.input", side_effect=AssertionError("Prompt called")):
+                workflow.run(args)
+            report = json.loads((root / "output/review.json").read_text())
+            self.assertIn("SYNTHETIC", report["notice"])
+            self.assertFalse(report["approval"]["approved"])
+            self.assertEqual(report["initial_assessment"]["assessments"][0]["status"], "unclear")
+            self.assertEqual((root / "output/revised_application.txt").read_text(), "Fictional application text.")
+
     def test_finds_vscode_codex_when_not_on_path(self):
         with tempfile.TemporaryDirectory() as directory:
             cli = Path(directory) / '.vscode/extensions/openai.chatgpt-1/bin/macos-aarch64/codex'
