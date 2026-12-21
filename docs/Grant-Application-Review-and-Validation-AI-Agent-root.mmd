@@ -1,0 +1,17 @@
+flowchart TD
+  inputs["Human action: Add a draft proposal and grant guidelines; other materials are optional"] --> validate["Atomic protocol: Extract text and check document readability"]
+  validate --> readable{"Atomic protocol: Documents readable?"}
+  readable -- No --> invalid["Atomic protocol: Stop and report the document problem"]
+  readable -- Yes --> consent{"Human action: Consent to AI processing?"}
+  consent -- No --> stop["Atomic protocol: Stop without sending document text to the provider"]
+  consent -- Yes --> extract["Disposable component: Extract requirements, source quotations, and funding details"]
+  extract --> quotes["Atomic protocol: Check guideline quotations and flag unverified citations"]
+  quotes --> assess["Disposable component: Assess requirements in batches as met, unmet, or unclear"]
+  assess --> findings["Disposable component: Generate actionable findings in one AI call; request ordering by importance"]
+  findings --> verify["Atomic protocol: Check references and optional replacement passages; flag or exclude items as needed"]
+  verify --> report["Atomic protocol: Write a JSON review report with findings and exclusions"]
+  report --> any{"Atomic protocol: Any recommendations available?"}
+  any -- No --> outcome["Atomic protocol: Explain that no recommendations are available and show exclusion details when applicable"]
+  any -- Yes --> review["Human action: Review each recommendation and accept, edit, or decline it"]
+  review --> checklist["Atomic protocol: Show accepted recommendations in review order"]
+  checklist --> save["Human action: Save the checklist as Markdown or PDF"]
