@@ -6,3 +6,9 @@ __pycache__/
 .env.*
 
 output/
+
+# Keep local application materials and generated reviews out of Git.
+test_documents/
+uploads/
+*.pdf
+*.docx

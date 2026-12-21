@@ -94,6 +94,12 @@ class NewWorkflowTests(unittest.TestCase):
                  patch('workflow.platform.machine', return_value='arm64'):
                 self.assertEqual(workflow.find_codex(), str(cli))
 
+    def test_passage_matching_allows_whitespace_but_rejects_ambiguity(self):
+        self.assertEqual(workflow.unique_original_passage("A paragraph\nwraps here.", "A paragraph wraps here."), "A paragraph\nwraps here.")
+        self.assertIsNone(workflow.unique_original_passage("One line. One line.", "One line."))
+        self.assertIsNone(workflow.unique_original_passage("A different statement.", "A statement."))
+        self.assertIsNone(workflow.unique_original_passage("anything", "  "))
+
     def test_only_unique_approved_passage_can_be_replaced(self):
         self.assertEqual(workflow.apply_recommendation('old text', 'old', 'new'), 'new text')
         for text, passage in [('old old', 'old'), ('different', 'old'), ('text', '')]:

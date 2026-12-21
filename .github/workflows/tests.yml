@@ -30,3 +30,7 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+      - name: Run browser bridge and interaction tests
+        working-directory: grant-review-site
+        run: python -m unittest -v test_server test_browser_ui
