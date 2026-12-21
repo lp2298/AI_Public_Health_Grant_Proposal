@@ -23,6 +23,8 @@ python workflow.py --guidelines "path/to/guidelines.pdf" --application "path/to/
 
 Organization and `--supporting` files are optional. Add `--practice` for a hypothetical exercise; it disables submission approval. The command-line version writes `output/workflow/review.json` and `revised_application.txt`, replacing existing files there.
 
+For an offline plumbing test, add `--offline --yes` to the command. It uses synthetic responses, makes no Codex calls, and does not perform a real grant review or approve a submission. The inputs must still be readable. `--yes` skips prompts; without `--offline`, it also authorizes sending the documents to the configured provider and accepts proposed changes, so use it only when you intend those actions. It never records final submission approval.
+
 ## Tests and workflow
 
 The [Mermaid wire diagram and component instructions](WORKFLOW.md) describe the implemented workflow. Run all repository tests with:
