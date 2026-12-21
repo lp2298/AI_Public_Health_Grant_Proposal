@@ -1,28 +1,46 @@
-# Grant application review workflow
+# AI-assisted grant proposal review
 
-This command-line prototype reviews an existing grant application against funder guidelines. It uses AI to extract requirements and assess evidence, then asks the applicant to accept or decline each proposed text change. The applicant must verify all results and decide whether to approve the application. The program does not submit it.
+This project compares a drafted grant application with supplied funder guidelines, identifies potential gaps, and presents recommendations for an applicant to review. The browser version accepts PDF, DOCX, TXT, JSON, and public website links. A drafted proposal and guidelines are required; organization information and other materials are optional. The tool does not submit or automatically modify the application.
 
 ## Setup
 
-Install dependencies with `python3 -m pip install -r requirements.txt`, install the Codex CLI, and sign in to Codex. The workflow starts a separate `codex exec` session for each analysis step; it does not reuse the conversation open in your IDE. Use `--model` only if you need to override your configured Codex model. Usage depends on your Codex account and plan.
+Requires Python 3.14, the Codex CLI installed and signed in, and network access to the configured AI provider. From this repository root:
 
-```sh
-python3 workflow.py \
-  --guidelines "test_documents/Community_Health_Improvement_Grant_Guidelines.pdf" \
-  --application "test_documents/Community_Health_Access_Grant_Application (1).pdf" \
-  --organization "test_documents/Community_Wellness_Alliance_Organizational_Policies.pdf"
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python grant-review-site/server.py
 ```
 
-Add `--supporting budget.pdf letters.txt` for optional supporting documents. Inputs must be PDF or UTF-8 TXT, with distinct file names. The application, organization information and policies, and guidelines are required. Before processing, remove unnecessary sensitive information and review the provider's privacy policies. The program requests consent before processing text with Codex, including any evidence added later. Codex still uses an AI model, and document text is sent to the configured provider; this is not offline processing.
+Open `http://127.0.0.1:8765/` and upload materials or enter public links. Review the consent prompt before text is sent to the AI provider. Review the resulting suggestions, then accept or decline each item and download the checklist. The server command starts the full browser workflow; the user completes the input and consent prompts in the browser. Stop the server with Ctrl+C. AI calls may use account usage and take several minutes.
 
-The applicant confirms or corrects extracted funding opportunity details, verifies the guidelines and checklist, can add evidence and repeat the assessment, and accepts or declines each suggested change. The program only applies an accepted change when its original passage occurs exactly once. It writes `revised_application.txt` and `review.json` in `output/workflow/` by default; these files are overwritten on subsequent runs. The report includes the checklist, evidence map, assessments, decisions, and approval. Approval records a SHA-256 hash of the reviewed text. Editing after approval invalidates the hash; the assessment also will not reflect edits made after it ran. Approval does not submit the application.
+Alternatively, run the interactive command-line version with your own local materials:
+
+```bash
+python workflow.py --guidelines "path/to/guidelines.pdf" --application "path/to/application.pdf"
+```
+
+Organization and `--supporting` files are optional. Add `--practice` for a hypothetical exercise; it disables submission approval. The command-line version writes `output/workflow/review.json` and `revised_application.txt`, replacing existing files there.
+
+## Tests and workflow
+
+The [Mermaid wire diagram and component instructions](WORKFLOW.md) describe the implemented workflow. Run all repository tests with:
+
+```bash
+python -m unittest discover -s tests -v && (cd grant-review-site && python -m unittest -v test_server test_browser_ui)
+```
+
+Tests use fictional data and simulated AI responses; they do not make AI calls. The synthetic end-to-end test creates temporary PDFs and produces a browser-mode report. The browser interaction test requires Chrome or Chromium (or set `CHROME_BIN` to its executable path) and runs headlessly. There are currently no expected-failure (`xfail`) tests. GitHub Actions runs both suites on push, pull request, schedule, or manual dispatch.
+
+## Online testing and improvements
+
+The workflow has been tested online end to end with Codex and sample grant materials. The earlier version was slow and used substantial Codex usage because it made many separate AI calls. Some earlier runs produced recommendations that were not useful, while others returned none.
+
+The workflow was then simplified to make fewer AI calls. Organizational information became optional, the separate AI recommendation check was removed, and recommendations were changed to emphasize actionable advice, with suggested wording when useful. The workflow checks whether cited quotations appear in the supplied documents and flags quotations it cannot verify.
+
+Possible improvements include testing the workflow with a small set of reviewed examples to assess recommendation relevance and consistency, reducing reliance on exact requirement wording when matching findings, and including the reason and supporting evidence for each recommendation in the downloaded checklist.
 
 ## Limits
 
-PDF extraction uses PyMuPDF. Pages with fewer than 30 extracted characters are flagged as potentially scanned; run OCR externally and review the result before retrying. This heuristic can flag sparse pages and cannot detect all OCR errors. The output is plain text: layout, font, margins, spacing, page counts and PDF submission format require manual verification, and no formatted PDF/DOCX is produced. The program does not guarantee a submission-ready package or eligibility. AI can miss requirements, misunderstand documents, or suggest inaccurate changes even when quotations are valid. Check the official funder documents and every recommendation. References are checked for exact quotations, not for semantic correctness. It does not support links or Word input.
-
-## Tests
-
-Run the full test suite with `python3 -m unittest discover -s tests -v`. The GitHub Actions workflow currently runs `tests/test_workflow.py`.
-
-Use fictional examples in a public repository. Documents and output can contain sensitive information. `output/`, environment files and Python caches are ignored by Git; review staged files before publishing, including files in `test_documents/`. Output is plain text without encryption or access controls.
+The AI can miss requirements or provide irrelevant recommendations. Exact quotation matches do not establish that an interpretation is correct. Verify the official current guidelines and review all outputs. PDF pages with little extracted text may require external OCR. Font, margins, layout and formatting require manual review. A generated checklist or revised text is not a submission-ready application. URLs requiring login or JavaScript may not extract correctly. Output files can contain sensitive text; `output/` is ignored by Git.

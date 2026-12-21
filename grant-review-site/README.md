@@ -1,0 +1,13 @@
+# Grant Review Workspace
+
+From the project root, install the dependencies in `requirements.txt`, install and sign in to the Codex CLI, then run:
+
+```sh
+python3 grant-review-site/server.py
+```
+
+Open http://127.0.0.1:8765 and select **Start a new AI review**. Add the required Drafted Proposal and Grant Guidelines using PDF, DOCX, TXT, or JSON files or public HTTP(S) links. Organizational Information, Privacy and Security Policies, Supporting Materials, RFPs, and Others are optional. You can add multiple guidelines, RFPs, and supporting sources, plus one privacy and security policy. Public websites are fetched locally, converted to text, and supplied to Codex after the workflow consent prompt. PDF links are read as PDFs. Pages requiring sign-in, JavaScript rendering, or inaccessible downloads may not extract correctly. The checklist links to the guideline when exactly one guideline or RFP is supplied as a URL. DOCX text and JSON content are treated as a single logical page; DOCX layout and embedded images are not reviewed. Respond to the consent prompt in the browser and verify the guidelines and results yourself. The workflow may take several minutes. Its output can include document content. The local server and temporary review files exist only while the server is running; stop it with Ctrl+C.
+
+The browser asks for consent before sending document text to Codex, then assesses the requirements and generates a prioritized list of findings in one call. It checks whether quotations appear in the supplied documents and flags citations it cannot verify; a matching quotation does not prove the recommendation is relevant or correct. Suggested wording is optional. On the final checklist, select **Save as PDF** and choose your browser’s Save as PDF option. You can also download Markdown. The Edit button opens an AI conversation about the current recommendation; copy or edit the suggested wording in the text box before accepting. The browser does not modify or save the application itself. Verify the current guidelines, citations, eligibility, formatting, and proposed wording before use; a generated recommendation is not proof of compliance.
+
+Alternatively, open `dist/index.html` directly to explore the fictional example or import an existing `review.json`. This standalone mode cannot start an AI review. In either mode, accepted items are shown in review order and can be saved as a PDF using the browser print dialog or downloaded as Markdown. Guideline descriptions come from the review report; verify their accuracy and source. The initial sample is illustrative and does not represent actual guidelines. Exact quotation checks do not establish semantic correctness or eligibility.
